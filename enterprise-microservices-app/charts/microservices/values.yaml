@@ -1,0 +1,12 @@
+namespace: microservices
+
+image:
+  registry: 469072181105.dkr.ecr.ap-south-1.amazonaws.com
+  tag: latest
+  pullPolicy: IfNotPresent
+
+aws:
+  region: ap-south-1
+
+secrets:
+  discordSecretName: discord-webhook
