@@ -15,13 +15,35 @@ spec:
     spec:
       containers:
         - name: order-api
-          image: localhost/enterprise-microservices-app_order-api:latest
-          imagePullPolicy: Never
+          image: 469072181105.dkr.ecr.ap-south-1.amazonaws.com/order-api:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
           envFrom:
             - configMapRef:
                 name: app-config
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "120Mi"
+            limits:
+              cpu: "300m"
+              memory: "256Mi"
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
+
+
+
+
+
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -40,8 +62,8 @@ spec:
     spec:
       containers:
         - name: payment-service
-          image: localhost/enterprise-microservices-app_payment-service:latest
-          imagePullPolicy: Never
+          image: 469072181105.dkr.ecr.ap-south-1.amazonaws.com/payment-service:latest
+          imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
                 name: app-config
@@ -63,8 +85,8 @@ spec:
     spec:
       containers:
         - name: inventory-service
-          image: localhost/enterprise-microservices-app_inventory-service:latest
-          imagePullPolicy: Never
+          image: 469072181105.dkr.ecr.ap-south-1.amazonaws.com/inventory-service:latest
+          imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
                 name: app-config
@@ -84,12 +106,29 @@ spec:
       labels:
         app: notification-service
     spec:
+      serviceAccountName: notification-sa
       containers:
         - name: notification-service
-          image: localhost/enterprise-microservices-app_notification-service:latest
-          imagePullPolicy: Never
+          image: 469072181105.dkr.ecr.ap-south-1.amazonaws.com/notification-service:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: DISCORD_WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: discord-secret
+                  key: DISCORD_WEBHOOK_URL
           envFrom:
             - configMapRef:
                 name: app-config
-            - secretRef:
-                name: discord-secret
+
+          volumeMounts:
+            - name: secrets-store
+              mountPath: "/mnt/secrets-store"
+              readOnly: true
+      volumes:
+        - name: secrets-store
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: discord-secret-provider
